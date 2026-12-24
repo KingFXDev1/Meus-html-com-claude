@@ -1,1426 +1,379 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>De 0 a 100</title>
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>99 — O Dado</title>
 <style>
-  :root {
-    --bg: #f5f0eb;
-    --surface: #fdfaf7;
-    --surface2: #f0ebe4;
-    --accent1: #e8b4b8;   /* rosa pastel */
-    --accent2: #b8d4e8;   /* azul pastel */
-    --accent3: #b8e8c8;   /* verde pastel */
-    --accent4: #e8d4b8;   /* laranja pastel */
-    --accent5: #d4b8e8;   /* lilás pastel */
-    --text: #2d2a27;
-    --text2: #7a7570;
-    --text3: #b0aaa4;
-    --gold: #c9a84c;
-    --border: rgba(45,42,39,0.1);
-    --shadow: 0 4px 24px rgba(45,42,39,0.08);
-    --shadow-lg: 0 12px 48px rgba(45,42,39,0.14);
-    --radius: 20px;
-    --radius-sm: 12px;
-  }
-
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-
-  body {
-    font-family: 'DM Sans', sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow-x: hidden;
-  }
-
-  /* background grain */
-  body::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
-    pointer-events: none;
-    z-index: 0;
-  }
-
-  .screen {
-    display: none;
-    width: 100%;
-    max-width: 700px;
-    padding: 20px;
-    position: relative;
-    z-index: 1;
-    animation: fadeUp 0.5s ease both;
-  }
-  .screen.active { display: block; }
-
-  @keyframes fadeUp {
-    from { opacity: 0; transform: translateY(28px); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
-
-  .card {
-    background: var(--surface);
-    border-radius: var(--radius);
-    padding: 40px;
-    box-shadow: var(--shadow);
-    border: 1px solid var(--border);
-  }
-
-  h1 {
-    font-family: 'Syne', sans-serif;
-    font-size: clamp(2.2rem, 6vw, 3.4rem);
-    font-weight: 800;
-    line-height: 1.1;
-    letter-spacing: -0.03em;
-    color: var(--text);
-  }
-
-  h2 {
-    font-family: 'Syne', sans-serif;
-    font-size: clamp(1.3rem, 4vw, 1.8rem);
-    font-weight: 700;
-    letter-spacing: -0.02em;
-  }
-
-  h3 {
-    font-family: 'Syne', sans-serif;
-    font-weight: 600;
-    font-size: 1.1rem;
-  }
-
-  p { line-height: 1.7; color: var(--text2); }
-
-  .tag {
-    display: inline-block;
-    font-size: 0.7rem;
-    font-weight: 500;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    padding: 4px 10px;
-    border-radius: 99px;
-    background: var(--surface2);
-    color: var(--text2);
-  }
-
-  /* ── Botões ── */
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 14px 28px;
-    border-radius: 99px;
-    border: none;
-    font-family: 'Syne', sans-serif;
-    font-weight: 700;
-    font-size: 0.95rem;
-    letter-spacing: 0.01em;
-    cursor: pointer;
-    transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
-  }
-  .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(45,42,39,0.12); }
-  .btn:active { transform: translateY(0); }
-
-  .btn-primary {
-    background: var(--text);
-    color: var(--bg);
-  }
-
-  .btn-outline {
-    background: transparent;
-    color: var(--text);
-    border: 2px solid var(--border);
-  }
-  .btn-outline:hover { background: var(--surface2); }
-
-  .btn-gold {
-    background: linear-gradient(135deg, #c9a84c, #e8c96c);
-    color: #fff;
-    box-shadow: 0 4px 16px rgba(201,168,76,0.3);
-  }
-
-  /* ── TELA 1: Boas-vindas ── */
-  #screen-welcome .badge {
-    width: 72px; height: 72px;
-    background: linear-gradient(135deg, var(--accent1), var(--accent5));
-    border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 2rem;
-    margin-bottom: 24px;
-    box-shadow: 0 8px 24px rgba(232,180,184,0.4);
-  }
-  #screen-welcome h1 span {
-    background: linear-gradient(135deg, #c9a84c, #e8806c);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-  #screen-welcome p { margin: 16px 0 32px; font-size: 1.05rem; }
-
-  /* ── TELA 2: Tamanho do grupo ── */
-  .size-cards {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-    margin: 28px 0;
-  }
-
-  .size-card {
-    background: var(--surface);
-    border: 2px solid var(--border);
-    border-radius: var(--radius);
-    padding: 28px 20px;
-    text-align: center;
-    cursor: pointer;
-    transition: all 0.2s ease;
-  }
-  .size-card:hover { border-color: var(--text3); transform: translateY(-3px); box-shadow: var(--shadow); }
-  .size-card.selected { border-color: var(--text); background: var(--text); color: var(--bg); }
-  .size-card.selected .tag { background: rgba(255,255,255,0.15); color: rgba(255,255,255,0.7); }
-  .size-card.selected p { color: rgba(255,255,255,0.7); }
-  .size-card .emoji { font-size: 2.4rem; margin-bottom: 10px; }
-  .size-card h3 { margin-bottom: 6px; }
-
-  /* ── TELA 3: Seleção de membros ── */
-  .artist-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    margin: 20px 0;
-  }
-
-  .artist-card {
-    background: var(--surface);
-    border: 2px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 16px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    position: relative;
-    overflow: hidden;
-  }
-  .artist-card::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 3px;
-    background: var(--accent-color, var(--accent1));
-    transform: scaleX(0);
-    transition: transform 0.2s ease;
-  }
-  .artist-card:hover::before, .artist-card.selected::before { transform: scaleX(1); }
-  .artist-card:hover { border-color: var(--text3); transform: translateY(-2px); box-shadow: var(--shadow); }
-  .artist-card.selected { border-color: var(--text); }
-  .artist-card .a-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.95rem; margin-bottom: 4px; }
-  .artist-card .a-group { font-size: 0.75rem; color: var(--text2); }
-  .artist-card .a-overall {
-    position: absolute; top: 12px; right: 12px;
-    font-family: 'Syne', sans-serif;
-    font-weight: 800; font-size: 0.8rem;
-    background: var(--surface2);
-    padding: 3px 8px;
-    border-radius: 99px;
-    color: var(--text2);
-  }
-  .artist-card.selected .a-overall { background: var(--text); color: var(--bg); }
-  .artist-card .a-genre-dot {
-    width: 8px; height: 8px;
-    border-radius: 50%;
-    display: inline-block;
-    margin-right: 4px;
-    vertical-align: middle;
-  }
-
-  .selection-counter {
-    font-family: 'Syne', sans-serif;
-    font-weight: 700;
-    font-size: 0.85rem;
-    color: var(--text2);
-    text-align: center;
-    margin-bottom: 8px;
-  }
-
-  /* Estrela */
-  .star-section { margin: 24px 0; }
-  .star-section h3 { margin-bottom: 14px; }
-  .star-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-  .star-chip {
-    padding: 10px 18px;
-    border-radius: 99px;
-    border: 2px solid var(--border);
-    font-family: 'Syne', sans-serif;
-    font-weight: 600;
-    font-size: 0.85rem;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    background: var(--surface);
-  }
-  .star-chip:hover { border-color: var(--text3); }
-  .star-chip.selected {
-    background: linear-gradient(135deg, #c9a84c, #e8c96c);
-    border-color: transparent;
-    color: #fff;
-    box-shadow: 0 4px 12px rgba(201,168,76,0.3);
-  }
-
-  /* ── TELA 4: Grupo formado ── */
-  .group-display {
-    margin: 8px 0 6px;
-  }
-
-  .member-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 12px;
-    margin-bottom: 4px;
-    background: var(--surface);
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border);
-    margin-bottom: 6px;
-    transition: transform 0.2s;
-  }
-  .member-row.star-row {
-    background: linear-gradient(135deg, rgba(201,168,76,0.08), rgba(232,200,108,0.08));
-    border-color: rgba(201,168,76,0.3);
-    padding: 8px 12px;
-  }
-  .member-avatar {
-    width: 30px; height: 30px;
-    border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 0.95rem;
-    flex-shrink: 0;
-  }
-  .star-row .member-avatar { width: 34px; height: 34px; font-size: 1.05rem; }
-  .member-info { flex: 1; }
-  .member-info .m-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.95rem; }
-  .star-row .member-info .m-name { font-size: 1.1rem; }
-  .member-info .m-sub { font-size: 0.68rem; color: var(--text2); }
-  .member-overall {
-    font-family: 'Syne', sans-serif;
-    font-weight: 800;
-    font-size: 1rem;
-    color: var(--text2);
-  }
-  .star-row .member-overall { color: var(--gold); }
-  .star-badge {
-    font-size: 0.65rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    padding: 3px 8px;
-    background: linear-gradient(135deg, #c9a84c, #e8c96c);
-    color: #fff;
-    border-radius: 99px;
-    margin-left: 6px;
-  }
-
-  /* Álbum */
-  .album-section {
-    margin-top: 12px;
-    padding-top: 12px;
-    border-top: 1px solid var(--border);
-  }
-  .album-section h3 { margin-bottom: 14px; }
-
-  .album-input-group {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 16px;
-  }
-  .album-input {
-    flex: 1;
-    padding: 13px 18px;
-    border-radius: 99px;
-    border: 2px solid var(--border);
-    font-family: 'DM Sans', sans-serif;
-    font-size: 0.95rem;
-    background: var(--surface);
-    color: var(--text);
-    outline: none;
-    transition: border-color 0.2s;
-  }
-  .album-input:focus { border-color: var(--text3); }
-  .album-input::placeholder { color: var(--text3); }
-
-  /* Meses / barra */
-  .months-container { margin-top: 20px; }
-  .month-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 14px;
-  }
-  .month-label {
-    font-family: 'Syne', sans-serif;
-    font-weight: 600;
-    font-size: 0.8rem;
-    color: var(--text2);
-    min-width: 48px;
-  }
-  .month-bar-bg {
-    flex: 1;
-    height: 10px;
-    background: var(--surface2);
-    border-radius: 99px;
-    overflow: hidden;
-  }
-  .month-bar-fill {
-    height: 100%;
-    border-radius: 99px;
-    width: 0%;
-    transition: width 1.2s cubic-bezier(0.4,0,0.2,1);
-  }
-  .month-copies {
-    font-family: 'Syne', sans-serif;
-    font-weight: 700;
-    font-size: 0.8rem;
-    min-width: 60px;
-    text-align: right;
-    color: var(--text2);
-  }
-
-  .album-card {
-    background: var(--surface2);
-    border-radius: var(--radius-sm);
-    padding: 10px 14px;
-    margin-bottom: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    border: 1px solid var(--border);
-  }
-  .album-card .al-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.95rem; }
-  .album-card .al-total { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1rem; color: var(--text2); }
-
-  /* Progresso anual */
-  .annual-progress {
-    margin-top: 20px;
-    padding: 16px 20px;
-    background: var(--surface2);
-    border-radius: var(--radius-sm);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .annual-progress .ap-label { font-size: 0.8rem; color: var(--text2); margin-bottom: 4px; }
-  .annual-progress .ap-value { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.3rem; }
-  .annual-bar-bg {
-    flex: 1;
-    height: 8px;
-    background: var(--bg);
-    border-radius: 99px;
-    overflow: hidden;
-    margin: 0 16px;
-  }
-  .annual-bar-fill {
-    height: 100%;
-    background: linear-gradient(90deg, var(--accent3), var(--accent2));
-    border-radius: 99px;
-    width: 0%;
-    transition: width 1s ease;
-  }
-
-  /* ── TELA 5: Resultado final ── */
-  #screen-result .result-number {
-    font-family: 'Syne', sans-serif;
-    font-size: clamp(3rem, 10vw, 5.5rem);
-    font-weight: 800;
-    letter-spacing: -0.04em;
-    line-height: 1;
-  }
-  #screen-result .result-label {
-    font-size: 0.8rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--text2);
-    margin-bottom: 8px;
-  }
-
-  .result-albums-list { margin: 24px 0; }
-  .result-album-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 12px 0;
-    border-bottom: 1px solid var(--border);
-  }
-  .result-album-row:last-child { border-bottom: none; }
-
-  .result-members { margin: 16px 0; }
-  .result-member-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 14px;
-    border-radius: 99px;
-    background: var(--surface2);
-    font-size: 0.82rem;
-    font-weight: 500;
-    margin: 4px;
-  }
-
-  .bonus-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 6px 14px;
-    border-radius: 99px;
-    font-size: 0.78rem;
-    font-weight: 600;
-    background: rgba(184,232,200,0.4);
-    color: #3a7a50;
-    border: 1px solid rgba(184,232,200,0.8);
-    margin: 4px 2px;
-  }
-
-  /* Divider */
-  .divider { height: 1px; background: var(--border); margin: 24px 0; }
-
-  /* Utils */
-  .mt-8 { margin-top: 8px; }
-  .mt-12 { margin-top: 12px; }
-  .mt-16 { margin-top: 16px; }
-  .mt-20 { margin-top: 20px; }
-  .mt-24 { margin-top: 24px; }
-  .flex { display: flex; }
-  .items-center { align-items: center; }
-  .justify-between { justify-content: space-between; }
-  .gap-8 { gap: 8px; }
-  .text-center { text-align: center; }
-
-  /* Animação contador */
-  @keyframes countUp {
-    from { opacity: 0; transform: scale(0.8); }
-    to { opacity: 1; transform: scale(1); }
-  }
-  .count-anim { animation: countUp 0.6s cubic-bezier(0.34,1.56,0.64,1) both; }
-
-  /* Success / fail colors */
-  .success-color { color: #3a7a50; }
-  .fail-color { color: #c0504a; }
-
-  .success-bg {
-    background: linear-gradient(135deg, rgba(184,232,200,0.3), rgba(184,216,232,0.3));
-  }
-  .fail-bg {
-    background: linear-gradient(135deg, rgba(232,184,184,0.3), rgba(232,200,184,0.2));
-  }
-
-  /* scroll */
-  .scroll-inner { max-height: 420px; overflow-y: auto; padding-right: 4px; }
-  .scroll-inner::-webkit-scrollbar { width: 4px; }
-  .scroll-inner::-webkit-scrollbar-track { background: transparent; }
-  .scroll-inner::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
-
-  #screen-game .card { padding: 24px 24px; }
-
-  /* Responsive */
-  @media (max-width: 500px) {
-    .card { padding: 28px 20px; }
-    .size-cards { grid-template-columns: 1fr 1fr; }
-    .artist-grid { grid-template-columns: 1fr; }
-  }
+:root{--ink:#0b2a5b;--mid:#3d6db5;--line:#cfe0f8;--ok:#13a37a}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;color:var(--ink);overflow:hidden;
+ background:radial-gradient(1200px 700px at 60% 0%,#f4f9ff 0%,#dcebff 55%,#c9defa 100%)}
+#app{display:flex;height:100%}
+#stage{flex:1;min-width:0;position:relative}
+#cv{position:absolute;inset:0;width:100%;height:100%}
+#side{width:300px;flex:none;padding:16px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 16px;box-shadow:0 8px 22px rgba(35,90,175,.14)}
+.lbl{font-size:13px;color:var(--mid);font-weight:600;margin-bottom:2px}
+#res{font-size:64px;line-height:1.05;font-weight:800;color:#0a2a6e;text-shadow:0 3px 0 #bcd4f6,0 8px 14px rgba(20,60,140,.22)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:5px 0;font-size:15px}
+.row b{font-size:18px}
+.row+.row{border-top:1px solid #e6effc}
+#exit{padding:3px 12px;border-radius:99px;font-weight:700;font-size:14px;background:#ffe3e3;color:#a12a2a}
+#exit.on{background:#d3f6e8;color:#0b7a5a}
+#msg{font-size:14px;line-height:1.35;min-height:2.8em}
+.keys{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.keys button{font:inherit;text-align:left;border:1px solid var(--line);background:linear-gradient(#fff,#eaf3ff);border-radius:12px;padding:7px 10px;color:var(--ink);cursor:pointer;box-shadow:0 3px 0 #c3d8f5;font-size:13px}
+.keys button:active{transform:translateY(2px);box-shadow:0 1px 0 #c3d8f5}
+.keys b{display:inline-block;min-width:1.5em;font-size:16px}
+.btn{font:inherit;font-weight:800;font-size:20px;letter-spacing:.04em;color:#fff;border:0;border-radius:16px;padding:14px 38px;cursor:pointer;
+ background:linear-gradient(#6aafff,#2f6fe0);box-shadow:0 6px 0 #1d4fb0,0 14px 22px rgba(30,80,170,.35);text-shadow:0 1px 2px rgba(0,0,40,.3)}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #1d4fb0,0 6px 12px rgba(30,80,170,.3)}
+.btn.small{font-size:14px;padding:9px 18px;box-shadow:0 4px 0 #1d4fb0,0 8px 14px rgba(30,80,170,.25)}
+.ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(214,232,255,.72);backdrop-filter:blur(4px);z-index:5;padding:16px}
+.ov.hide{display:none}
+.box{background:#fff;border:1px solid var(--line);border-radius:26px;padding:22px 30px 28px;text-align:center;max-width:430px;box-shadow:0 20px 50px rgba(30,80,170,.28)}
+.box h1{font-size:104px;line-height:.9;margin:0;font-weight:900;color:#0a2a6e;text-shadow:0 5px 0 #bcd4f6,0 14px 20px rgba(20,60,140,.25)}
+.box p{margin:14px 0 20px;font-size:16px;line-height:1.45}
+.hint{margin-top:18px;font-size:14px;color:var(--mid)}
+kbd{background:#eaf3ff;border:1px solid var(--line);border-bottom-width:3px;border-radius:7px;padding:1px 7px;font:700 13px inherit;color:var(--ink)}
+#fin{font-size:56px;font-weight:800;color:#0a2a6e;text-shadow:0 3px 0 #bcd4f6}
+@media(max-width:820px){
+ #app{flex-direction:column}#stage{order:1}#side{order:2;width:auto;max-height:46%;padding:10px;gap:8px}
+ #res{font-size:44px}.box h1{font-size:76px}}
+</style>
+<style id="v2">
+:root{--ink:#0b2a5b;--mid:#4a73b3;--line:#cfe0f8;--card:rgba(255,255,255,.7);--cardb:rgba(255,255,255,.95);--key:#eaf3ff;--keyb:#c3d8f5;--glow:rgba(110,175,255,.5)}
+[data-theme=dark]{--ink:#e6efff;--mid:#8fb2e8;--line:#2a3f69;--card:rgba(18,32,62,.74);--cardb:rgba(90,130,210,.35);--key:#1b2d54;--keyb:#0d1730;--glow:rgba(60,120,255,.3)}
+body{background:radial-gradient(900px 620px at 58% 18%,var(--glow),transparent 70%),linear-gradient(160deg,#eaf4ff,#cbe0fb)}
+[data-theme=dark] body{background:radial-gradient(900px 620px at 58% 18%,var(--glow),transparent 70%),linear-gradient(160deg,#0f1b36,#060b19)}
+#app{flex-direction:row-reverse}
+#side{width:218px;padding:14px 0 14px 14px;gap:0;overflow:visible}
+.panel{display:flex;flex-direction:column;gap:11px;padding:14px;border-radius:22px;background:var(--card);backdrop-filter:blur(14px);border:1px solid var(--cardb);box-shadow:0 16px 38px rgba(20,60,140,.2),inset 0 1px 0 rgba(255,255,255,.35)}
+.head{display:flex;justify-content:space-between;align-items:center}
+.lbl{font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--mid);margin:0}
+#res{font-size:56px;line-height:1;text-align:center;color:var(--ink);padding:2px 0}
+[data-theme=dark] #res{text-shadow:0 0 26px rgba(90,150,255,.6),0 3px 0 #0a1630}
+#exit{font-size:11px;padding:3px 10px;font-weight:700}
+[data-theme=dark] #exit{background:#4a2330;color:#ffb3b3}
+[data-theme=dark] #exit.on{background:#10463a;color:#7ff0c6}
+.chips{display:grid;grid-template-columns:1fr 1fr 1.35fr;gap:6px}
+.chips div{background:var(--key);border-radius:12px;padding:6px 3px;text-align:center}
+.chips small{display:block;font-size:9.5px;color:var(--mid);text-transform:uppercase;letter-spacing:.08em}
+.chips b{font-size:15px}
+#msg{font-size:12px;line-height:1.35;min-height:4em;color:var(--ink);opacity:.92}
+.keys{margin:0;gap:6px}
+.keys button{display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 4px;background:var(--key);color:var(--ink);border-color:var(--line);box-shadow:0 3px 0 var(--keyb)}
+.keys b{min-width:0;font-size:15px}.keys i{font-style:normal;opacity:.65}.keys em{font-style:normal;font-weight:800;color:#3b82f6}
+.tools{display:flex;gap:8px;justify-content:center}
+.ic{font:inherit;font-size:18px;width:42px;height:34px;border-radius:11px;border:1px solid var(--line);background:var(--key);color:var(--ink);cursor:pointer;box-shadow:0 3px 0 var(--keyb)}
+.ic:active{transform:translateY(2px);box-shadow:0 1px 0 var(--keyb)}
+.box{animation:pop .45s cubic-bezier(.2,1.2,.4,1)}
+@keyframes pop{from{transform:scale(.92) translateY(12px);opacity:0}}
+[data-theme=dark] .ov{background:rgba(5,10,24,.7)}
+[data-theme=dark] .box{background:#12203f;border-color:#2a3f69;color:#e6efff;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+[data-theme=dark] .box h1,[data-theme=dark] #fin{color:#e6efff;text-shadow:0 0 30px rgba(90,150,255,.6)}
+[data-theme=dark] kbd{background:#1b2d54;border-color:#2a3f69;color:#e6efff}
+@media(max-width:820px){#app{flex-direction:column}#side{width:auto;max-height:none;padding:8px}.panel{padding:10px;gap:8px}#res{font-size:40px}#msg{min-height:0}}
 </style>
 </head>
 <body>
-
-<!-- ══════════════════════════════════
-     TELA 1 — Boas-vindas
-══════════════════════════════════ -->
-<div id="screen-welcome" class="screen active">
-  <div class="card">
-    <div class="badge">🎵</div>
-    <div class="tag" style="margin-bottom:16px">Simulação Musical</div>
-    <h1>De <span>0</span> a <span>100</span></h1>
-    <p>Olá, seja bem-vindo ao <strong>De 0 a 100</strong>. Este é um jogo onde você monta o seu grupo e tenta conquistar <strong>100 milhões de álbuns vendidos</strong> em apenas 1 ano. Escolha bem seus integrantes, lance os álbuns certos e veja até onde chega!</p>
-    <div class="mt-24" style="display:flex;gap:12px;flex-wrap:wrap">
-      <button class="btn btn-primary" onclick="setDifficulty('easy')">😊 Fácil</button>
-      <button class="btn btn-outline" onclick="setDifficulty('hard')">💀 Difícil</button>
-    </div>
-    <p style="font-size:0.72rem;color:var(--text3);margin-top:10px">No modo difícil os overalls ficam ocultos na seleção.</p>
+<div id="app">
+ <div id="stage">
+  <canvas id="cv"></canvas>
+  <div id="menu" class="ov"><div class="box">
+   <canvas id="mcv" width="260" height="190" style="width:260px;height:190px"></canvas>
+   <h1>99</h1>
+   <p>Role o dado pelo tabuleiro até chegar a um resultado entre 99,0 e 99,9 — e então saia pela borda.</p>
+   <button class="btn" id="play">JOGAR</button>
+   <div class="hint">Controles: <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> ou as setas<br>Regra: não vale alternar dois comandos — depois de W, S, o W fica bloqueado (a casa fica vermelha).</div>
+  </div></div>
+  <div id="win" class="ov hide"><div class="box">
+   <div class="lbl">Você saiu do tabuleiro!</div>
+   <div id="fin">99</div>
+   <p id="finSub"></p>
+   <button class="btn" id="again">Jogar novamente</button>
+  </div></div>
+ </div>
+ <aside id="side">
+  <div class="panel">
+   <div class="head"><span class="lbl">Resultado</span><span id="exit">Bloqueada</span></div>
+   <div id="res">1</div>
+   <div class="chips">
+    <div><small>Topo</small><b id="top">1</b></div>
+    <div><small>Jogadas</small><b id="mv">0</b></div>
+    <div><small>Posição</small><b id="pos">L1 · C1</b></div>
+   </div>
+   <div id="msg"></div>
+   <div class="keys">
+    <button data-k="w" title="Soma"><b>W</b><i>↗</i><em>+</em></button>
+    <button data-k="a" title="Multiplica"><b>A</b><i>↖</i><em>×</em></button>
+    <button data-k="s" title="Subtrai"><b>S</b><i>↙</i><em>−</em></button>
+    <button data-k="d" title="Divide"><b>D</b><i>↘</i><em>÷</em></button>
+   </div>
+   <div class="tools"><button class="ic" id="restart" title="Reiniciar">↻</button><button class="ic" id="theme" title="Tema claro/escuro">◐</button></div>
   </div>
+ </aside>
 </div>
-
-<!-- ══════════════════════════════════
-     TELA 2 — Tamanho do grupo
-══════════════════════════════════ -->
-<div id="screen-size" class="screen">
-  <div class="card">
-    <div class="tag" style="margin-bottom:16px">Passo 1 de 3</div>
-    <h2>Escolha o tamanho do seu grupo</h2>
-    <p class="mt-8">Grupos maiores têm mais alcance, mas a sinergia entre os membros é o que realmente importa.</p>
-
-    <div class="size-cards mt-24">
-      <div class="size-card" onclick="selectSize(3, this)">
-        <div class="emoji">🎤</div>
-        <h3>Trio</h3>
-        <p class="mt-8" style="font-size:0.82rem">3 integrantes</p>
-        <div class="tag mt-12">Compacto</div>
-      </div>
-      <div class="size-card" onclick="selectSize(5, this)">
-        <div class="emoji">🎶</div>
-        <h3>Quinteto</h3>
-        <p class="mt-8" style="font-size:0.82rem">5 integrantes</p>
-        <div class="tag mt-12">Completo</div>
-      </div>
-    </div>
-
-    <button class="btn btn-primary" id="btn-size-next" style="opacity:0.4;pointer-events:none" onclick="startMemberSelection()">Próximo →</button>
-  </div>
-</div>
-
-<!-- ══════════════════════════════════
-     TELA 3 — Seleção de membros
-══════════════════════════════════ -->
-<div id="screen-members" class="screen">
-  <div class="card">
-    <div class="tag" style="margin-bottom:16px">Passo 2 de 3</div>
-    <div class="flex items-center justify-between">
-      <h2>Monte seu grupo</h2>
-    </div>
-    <p class="mt-8" id="members-subtitle">Selecione os integrantes do seu grupo.</p>
-
-    <div class="selection-counter mt-16" id="selection-counter">0 / 0 selecionados</div>
-
-    <div class="artist-grid" id="artist-grid"></div>
-
-    <!-- Seção estrela -->
-    <div class="star-section" id="star-section" style="display:none">
-      <div class="divider"></div>
-      <h3>⭐ Quem é a estrela do seu grupo?</h3>
-      <p style="font-size:0.82rem;margin-bottom:14px">A estrela recebe destaque e carrega mais peso nas vendas.</p>
-      <div class="star-grid" id="star-grid"></div>
-    </div>
-
-    <div class="mt-24">
-      <button class="btn btn-primary" id="btn-members-next" style="opacity:0.4;pointer-events:none" onclick="finalizeGroup()">Confirmar grupo →</button>
-    </div>
-  </div>
-</div>
-
-<!-- ══════════════════════════════════
-     TELA 4 — Grupo + Álbuns
-══════════════════════════════════ -->
-<div id="screen-game" class="screen" style="--card-pad:28px">
-  <div class="card">
-    <div class="flex items-center justify-between">
-      <div style="display:flex;align-items:center;gap:10px">
-        <div class="tag">Temporada</div>
-        <span style="font-size:0.78rem;color:var(--text2)">Overall</span>
-        <span id="game-group-overall" style="font-family:'Syne',sans-serif;font-weight:800;font-size:1.1rem;color:var(--gold)">—</span>
-      </div>
-      <div style="text-align:right;white-space:nowrap;flex-shrink:0">
-        <div style="font-size:0.75rem;color:var(--text2)">Álbum</div>
-        <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:1.3rem;letter-spacing:-0.02em" id="game-album-counter">1 / 6</div>
-      </div>
-    </div>
-
-    <!-- Membros -->
-    <div class="group-display" id="group-display"></div>
-
-    <!-- Lançar álbum (em cima) -->
-    <div class="album-section" id="album-launch-section">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><h3>🎧 Lançar álbum</h3><span style="font-size:0.78rem;color:var(--text2)">Restam <strong id="albums-remaining">6</strong> lançamentos</span></div>
-      <div class="album-input-group">
-        <input class="album-input" type="text" id="album-name-input" placeholder="Nome do álbum…" maxlength="40">
-        <button class="btn btn-gold" onclick="launchAlbum()">Lançar 🚀</button>
-      </div>
-      <!-- Barras do álbum em andamento -->
-      <div class="months-container" id="current-month-bars" style="display:none"></div>
-    </div>
-
-    <!-- Bônus -->
-    <div id="bonus-display" style="margin-bottom:8px;display:flex;flex-wrap:wrap;gap:5px"></div>
-
-    <!-- Histórico de álbuns -->
-    <div id="albums-history"></div>
-
-    <div id="year-end-section" style="display:none;margin-top:24px;text-align:center">
-      <p style="color:var(--text2);margin-bottom:16px">O ano acabou! Veja o resultado final.</p>
-      <button class="btn btn-primary" onclick="showResult()">Ver resultado →</button>
-    </div>
-  </div>
-</div>
-
-<!-- ══════════════════════════════════
-     TELA 5 — Resultado final
-══════════════════════════════════ -->
-<div id="screen-result" class="screen">
-  <div class="card" id="result-card">
-    <div class="tag" style="margin-bottom:16px">Resultado Final</div>
-    <div class="result-label">Total de cópias vendidas</div>
-    <div class="result-number" id="result-number">0</div>
-    <div id="result-verdict" style="margin:16px 0"></div>
-
-    <div class="divider"></div>
-
-    <h3 style="margin-bottom:12px">Álbuns lançados</h3>
-    <div class="result-albums-list" id="result-albums-list"></div>
-
-    <div class="divider"></div>
-
-    <h3 style="margin-bottom:12px">Integrantes</h3>
-    <div class="result-members" id="result-members"></div>
-
-    <div id="result-bonuses" style="margin-top:12px"></div>
-
-    <div class="mt-24 flex gap-8">
-      <button class="btn btn-primary" onclick="restart()">Jogar novamente</button>
-    </div>
-  </div>
-</div>
-
 <script>
-// ════════════════════════════════
-// BANCO DE ARTISTAS (130 artistas)
-// overall entre 10 e 99
-// ════════════════════════════════
-const ARTISTS = [
-  // POP INTERNACIONAL
-  {name:"Taylor Swift",    group:"Solo",                 genre:"pop",       overall:99},
-  {name:"Beyoncé",         group:"Solo",                 genre:"pop",       overall:98},
-  {name:"The Weeknd",      group:"Solo",                 genre:"pop",       overall:97},
-  {name:"Ariana Grande",   group:"Solo",                 genre:"pop",       overall:95},
-  {name:"Ed Sheeran",      group:"Solo",                 genre:"pop",       overall:94},
-  {name:"Dua Lipa",        group:"Solo",                 genre:"pop",       overall:93},
-  {name:"Harry Styles",    group:"One Direction",        genre:"pop",       overall:91},
-  {name:"Niall Horan",     group:"One Direction",        genre:"pop",       overall:76},
-  {name:"Louis Tomlinson", group:"One Direction",        genre:"pop",       overall:70},
-  {name:"Liam Payne",      group:"One Direction",        genre:"pop",       overall:68},
-  {name:"Zayn Malik",      group:"One Direction",        genre:"pop",       overall:79},
-  {name:"Billie Eilish",   group:"Solo",                 genre:"pop",       overall:92},
-  {name:"Olivia Rodrigo",  group:"Solo",                 genre:"pop",       overall:88},
-  {name:"Doja Cat",        group:"Solo",                 genre:"pop",       overall:87},
-  {name:"SZA",             group:"Solo",                 genre:"pop",       overall:86},
-  {name:"Miley Cyrus",     group:"Solo",                 genre:"pop",       overall:84},
-  {name:"Selena Gomez",    group:"Solo",                 genre:"pop",       overall:83},
-  {name:"Justin Bieber",   group:"Solo",                 genre:"pop",       overall:90},
-  {name:"Bruno Mars",      group:"Solo",                 genre:"pop",       overall:96},
-  {name:"Lady Gaga",       group:"Solo",                 genre:"pop",       overall:95},
-  {name:"Katy Perry",      group:"Solo",                 genre:"pop",       overall:82},
-  {name:"Rihanna",         group:"Solo",                 genre:"pop",       overall:94},
-  {name:"Adele",           group:"Solo",                 genre:"pop",       overall:97},
-  {name:"Sam Smith",       group:"Solo",                 genre:"pop",       overall:80},
-  {name:"Charlie Puth",    group:"Solo",                 genre:"pop",       overall:75},
-  {name:"Shawn Mendes",    group:"Solo",                 genre:"pop",       overall:78},
-  {name:"Camila Cabello",  group:"Fifth Harmony",        genre:"pop",       overall:82},
-  {name:"Normani",         group:"Fifth Harmony",        genre:"pop",       overall:75},
-  {name:"Dinah Jane",      group:"Fifth Harmony",        genre:"pop",       overall:65},
-  {name:"Ally Brooke",     group:"Fifth Harmony",        genre:"pop",       overall:58},
-  {name:"Lauren Jauregui", group:"Fifth Harmony",        genre:"pop",       overall:63},
-  {name:"Keane Papadopoulos", group:"Solo",              genre:"pop",       overall:42},
-  // K-POP
-  {name:"RM",              group:"BTS",                  genre:"kpop",      overall:93},
-  {name:"Jin",             group:"BTS",                  genre:"kpop",      overall:88},
-  {name:"Suga",            group:"BTS",                  genre:"kpop",      overall:91},
-  {name:"J-Hope",          group:"BTS",                  genre:"kpop",      overall:90},
-  {name:"Jimin",           group:"BTS",                  genre:"kpop",      overall:89},
-  {name:"V (Taehyung)",    group:"BTS",                  genre:"kpop",      overall:87},
-  {name:"Jungkook",        group:"BTS",                  genre:"kpop",      overall:92},
-  {name:"Jennie",          group:"BLACKPINK",            genre:"kpop",      overall:90},
-  {name:"Lisa",            group:"BLACKPINK",            genre:"kpop",      overall:91},
-  {name:"Rosé",            group:"BLACKPINK",            genre:"kpop",      overall:88},
-  {name:"Jisoo",           group:"BLACKPINK",            genre:"kpop",      overall:85},
-  {name:"Nayeon",          group:"TWICE",                genre:"kpop",      overall:82},
-  {name:"Sana",            group:"TWICE",                genre:"kpop",      overall:80},
-  {name:"Jihyo",           group:"TWICE",                genre:"kpop",      overall:83},
-  {name:"Tzuyu",           group:"TWICE",                genre:"kpop",      overall:79},
-  {name:"Chaeyoung",       group:"TWICE",                genre:"kpop",      overall:74},
-  {name:"Winter",          group:"aespa",                genre:"kpop",      overall:81},
-  {name:"Karina",          group:"aespa",                genre:"kpop",      overall:82},
-  {name:"Giselle",         group:"aespa",                genre:"kpop",      overall:78},
-  {name:"Ningning",        group:"aespa",                genre:"kpop",      overall:76},
-  // ROCK / ALTERNATIVO
-  {name:"Freddie Mercury", group:"Queen",                genre:"rock",      overall:99},
-  {name:"Brian May",       group:"Queen",                genre:"rock",      overall:94},
-  {name:"Roger Taylor",    group:"Queen",                genre:"rock",      overall:87},
-  {name:"John Deacon",     group:"Queen",                genre:"rock",      overall:84},
-  {name:"Kurt Cobain",     group:"Nirvana",              genre:"rock",      overall:98},
-  {name:"Krist Novoselic", group:"Nirvana",              genre:"rock",      overall:80},
-  {name:"Dave Grohl",      group:"Nirvana",              genre:"rock",      overall:93},
-  {name:"Chester Bennington", group:"Linkin Park",       genre:"rock",      overall:96},
-  {name:"Mike Shinoda",    group:"Linkin Park",          genre:"rock",      overall:87},
-  {name:"Brad Delson",     group:"Linkin Park",          genre:"rock",      overall:80},
-  {name:"Bono",            group:"U2",                   genre:"rock",      overall:92},
-  {name:"The Edge",        group:"U2",                   genre:"rock",      overall:88},
-  {name:"Mick Jagger",     group:"The Rolling Stones",   genre:"rock",      overall:97},
-  {name:"Keith Richards",  group:"The Rolling Stones",   genre:"rock",      overall:93},
-  {name:"Charlie Watts",   group:"The Rolling Stones",   genre:"rock",      overall:85},
-  {name:"Paul McCartney",  group:"The Beatles",          genre:"rock",      overall:98},
-  {name:"John Lennon",     group:"The Beatles",          genre:"rock",      overall:99},
-  {name:"George Harrison", group:"The Beatles",          genre:"rock",      overall:94},
-  {name:"Ringo Starr",     group:"The Beatles",          genre:"rock",      overall:86},
-  {name:"Thom Yorke",      group:"Radiohead",            genre:"rock",      overall:94},
-  {name:"Jonny Greenwood", group:"Radiohead",            genre:"rock",      overall:91},
-  // HIP-HOP / RAP
-  {name:"Kendrick Lamar",  group:"Solo",                 genre:"hiphop",    overall:99},
-  {name:"Drake",           group:"Solo",                 genre:"hiphop",    overall:96},
-  {name:"J. Cole",         group:"Solo",                 genre:"hiphop",    overall:93},
-  {name:"Nicki Minaj",     group:"Solo",                 genre:"hiphop",    overall:90},
-  {name:"Cardi B",         group:"Solo",                 genre:"hiphop",    overall:88},
-  {name:"Travis Scott",    group:"Solo",                 genre:"hiphop",    overall:89},
-  {name:"Eminem",          group:"Solo",                 genre:"hiphop",    overall:98},
-  {name:"Kanye West",      group:"Solo",                 genre:"hiphop",    overall:95},
-  {name:"Jay-Z",           group:"Solo",                 genre:"hiphop",    overall:97},
-  {name:"Post Malone",     group:"Solo",                 genre:"hiphop",    overall:85},
-  {name:"Lil Wayne",       group:"Solo",                 genre:"hiphop",    overall:91},
-  {name:"Ice Cube",        group:"N.W.A",                genre:"hiphop",    overall:88},
-  {name:"Dr. Dre",         group:"N.W.A",                genre:"hiphop",    overall:92},
-  {name:"Eazy-E",          group:"N.W.A",                genre:"hiphop",    overall:87},
-  // R&B / SOUL
-  {name:"Usher",           group:"Solo",                 genre:"rnb",       overall:93},
-  {name:"Alicia Keys",     group:"Solo",                 genre:"rnb",       overall:92},
-  {name:"John Legend",     group:"Solo",                 genre:"rnb",       overall:88},
-  {name:"Frank Ocean",     group:"Solo",                 genre:"rnb",       overall:91},
-  {name:"H.E.R.",          group:"Solo",                 genre:"rnb",       overall:83},
-  {name:"Khalid",          group:"Solo",                 genre:"rnb",       overall:79},
-  {name:"Miguel",          group:"Solo",                 genre:"rnb",       overall:77},
-  // ELETRÔNICA / EDM
-  {name:"Calvin Harris",   group:"Solo",                 genre:"eletro",    overall:88},
-  {name:"David Guetta",    group:"Solo",                 genre:"eletro",    overall:85},
-  {name:"Avicii",          group:"Solo",                 genre:"eletro",    overall:94},
-  {name:"Martin Garrix",   group:"Solo",                 genre:"eletro",    overall:84},
-  {name:"Kygo",            group:"Solo",                 genre:"eletro",    overall:78},
-  {name:"Marshmello",      group:"Solo",                 genre:"eletro",    overall:80},
-  {name:"Skrillex",        group:"Solo",                 genre:"eletro",    overall:86},
-  {name:"Diplo",           group:"Solo",                 genre:"eletro",    overall:83},
-  // LATINA / REGGAETON
-  {name:"Bad Bunny",       group:"Solo",                 genre:"latina",    overall:97},
-  {name:"J Balvin",        group:"Solo",                 genre:"latina",    overall:89},
-  {name:"Shakira",         group:"Solo",                 genre:"latina",    overall:93},
-  {name:"Maluma",          group:"Solo",                 genre:"latina",    overall:84},
-  {name:"Rauw Alejandro",  group:"Solo",                 genre:"latina",    overall:82},
-  {name:"Karol G",         group:"Solo",                 genre:"latina",    overall:90},
-  {name:"Ozuna",           group:"Solo",                 genre:"latina",    overall:83},
-  {name:"Anuel AA",        group:"Solo",                 genre:"latina",    overall:80},
-  {name:"Daddy Yankee",    group:"Solo",                 genre:"latina",    overall:91},
-  {name:"Luis Fonsi",      group:"Solo",                 genre:"latina",    overall:79},
-  // SERTANEJO / MPB / BRASIL
-  {name:"Wesley Safadão",  group:"Garota Safada",        genre:"sertanejo", overall:82},
-  {name:"Marilia Mendonça", group:"Solo",                genre:"sertanejo", overall:91},
-  {name:"Gusttavo Lima",   group:"Solo",                 genre:"sertanejo", overall:85},
-  {name:"Luan Santana",    group:"Solo",                 genre:"sertanejo", overall:83},
-  {name:"Maiara",          group:"Maiara & Maraisa",     genre:"sertanejo", overall:78},
-  {name:"Maraisa",         group:"Maiara & Maraisa",     genre:"sertanejo", overall:76},
-  {name:"Simone",          group:"Simone & Simaria",     genre:"sertanejo", overall:80},
-  {name:"Simaria",         group:"Simone & Simaria",     genre:"sertanejo", overall:78},
-  {name:"Luísa Sonza",     group:"Solo",                 genre:"sertanejo", overall:79},
-  {name:"Anitta",          group:"Solo",                 genre:"sertanejo", overall:88},
-  {name:"Claudinho",       group:"Claudinho & Buchecha", genre:"sertanejo", overall:75},
-  {name:"Zeca Pagodinho",  group:"Solo",                 genre:"sertanejo", overall:77},
-  {name:"Roberto Carlos",  group:"Solo",                 genre:"sertanejo", overall:90},
-  {name:"Ivete Sangalo",   group:"Solo",                 genre:"sertanejo", overall:89},
-  {name:"Gilberto Gil",    group:"Solo",                 genre:"sertanejo", overall:86},
-  {name:"Caetano Veloso",  group:"Solo",                 genre:"sertanejo", overall:85},
-  // COUNTRY
-  {name:"Luke Combs",      group:"Solo",                 genre:"country",   overall:84},
-  {name:"Morgan Wallen",   group:"Solo",                 genre:"country",   overall:86},
-  {name:"Chris Stapleton", group:"Solo",                 genre:"country",   overall:88},
-  {name:"Carrie Underwood",group:"Solo",                 genre:"country",   overall:87},
-  {name:"Blake Shelton",   group:"Solo",                 genre:"country",   overall:80},
-  // INDIE / ALTERNATIVO
-  {name:"Arctic Monkeys",  group:"Arctic Monkeys",       genre:"indie",     overall:89},
-  {name:"Tame Impala",     group:"Tame Impala",          genre:"indie",     overall:87},
-  {name:"Lorde",           group:"Solo",                 genre:"indie",     overall:83},
-  {name:"Hozier",          group:"Solo",                 genre:"indie",     overall:81},
-  {name:"Florence Welch",  group:"Florence + Machine",   genre:"indie",     overall:84},
-  // BAIXO OVERALL (para variedade)
-  {name:"Rebecca Black",   group:"Solo",                 genre:"pop",       overall:18},
-  {name:"Hanson",          group:"Hanson",               genre:"pop",       overall:35},
-  {name:"Vanilla Ice",     group:"Solo",                 genre:"hiphop",    overall:22},
-  {name:"Nickelback",      group:"Nickelback",           genre:"rock",      overall:48},
-  {name:"Crazy Frog",      group:"Solo",                 genre:"eletro",    overall:10},
-  {name:"William Hung",    group:"Solo",                 genre:"pop",       overall:12},
-];
+"use strict";
+/* ===== Configuração (fácil de ajustar) ===== */
+const N = 8;               // tamanho do tabuleiro
+const START = 1n;          // resultado inicial
+const ROLL_MS = 230;       // duração da rolagem
+const FLOAT_MS = 2000;     // duração da caixa da operação
+const EXIT_MS = 380;       // queda do dado ao sair
+const SZ = 0.64;           // tamanho do dado em relação à casa
+const LW = 980, LH = 640;  // área lógica de desenho
+const P = {ox: LW / 2, oy: 110, tw: 112, th: 56, zh: 56}; // projeção isométrica
 
-const GENRE_COLORS = {
-  pop:       "#e8b4b8",
-  kpop:      "#d4b8e8",
-  rock:      "#b8c8e8",
-  hiphop:    "#b8b8b8",
-  rnb:       "#e8d4b8",
-  eletro:    "#b8e8e8",
-  latina:    "#e8e0b8",
-  sertanejo: "#b8e8c8",
-  country:   "#e8d0b8",
-  indie:     "#d8e8b8",
-};
-
-const GENRE_NAMES = {
-  pop:"Pop", kpop:"K-Pop", rock:"Rock", hiphop:"Hip-Hop",
-  rnb:"R&B", eletro:"Eletrônica", latina:"Latina/Reggaeton",
-  sertanejo:"Sertanejo/MPB", country:"Country", indie:"Indie/Alt",
-};
-
-// ── Estado do jogo ──
-let state = {
-  difficulty: 'easy',
-  groupSize: 0,
-  rerollsLeft: 0,
-  usedArtists: new Set(),
-  currentSlot: [],
-  selectedMembers: [],
-  star: null,
-  albums: [],
-  totalSold: 0,
-  albumsLaunched: 0,
-  maxAlbums: 6,
-  launching: false,
-};
-
-function setDifficulty(diff) {
-  state.difficulty = diff;
-  go('screen-size');
+/* ===== Matemática 3D mínima ===== */
+const I3 = [[1,0,0],[0,1,0],[0,0,1]];
+const mv = (M,v) => M.map(r => r[0]*v[0] + r[1]*v[1] + r[2]*v[2]);
+const mul = (A,B) => A.map(r => [0,1,2].map(j => r[0]*B[0][j] + r[1]*B[1][j] + r[2]*B[2][j]));
+const rnd = M => M.map(r => r.map(Math.round));
+function rot(a,t){ // rotação de Rodrigues (eixo unitário a, ângulo t)
+  const c = Math.cos(t), s = Math.sin(t), k = 1 - c, [x,y,z] = a;
+  return [[c+x*x*k, x*y*k-z*s, x*z*k+y*s],[y*x*k+z*s, c+y*y*k, y*z*k-x*s],[z*x*k-y*s, z*y*k+x*s, c+z*z*k]];
 }
+const proj = (x,y,z) => [P.ox + (x-y)*P.tw/2, P.oy + (x+y)*P.th/2 - z*P.zh];
 
-// ── Utilitários ──
-function go(screenId) {
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-  const el = document.getElementById(screenId);
-  el.classList.add('active');
-  el.style.animation = 'none';
-  requestAnimationFrame(() => { el.style.animation = ''; });
-  window.scrollTo(0,0);
-}
+/* ===== Dado: faces presas ao corpo =====
+   x = coluna (leste +), y = linha (sul +), z = cima.
+   Orientação inicial: topo 1, base 6, norte 5, sul 2, leste 3, oeste 4 */
+const FACES = [
+ {v:1,n:[0,0,1], u:[1,0,0],w:[0,1,0]}, {v:6,n:[0,0,-1],u:[1,0,0],w:[0,1,0]},
+ {v:5,n:[0,-1,0],u:[1,0,0],w:[0,0,1]}, {v:2,n:[0,1,0], u:[1,0,0],w:[0,0,1]},
+ {v:3,n:[1,0,0], u:[0,1,0],w:[0,0,1]}, {v:4,n:[-1,0,0],u:[0,1,0],w:[0,0,1]}];
+const q4 = [[-1,-1],[-1,1],[1,-1],[1,1]];
+const PIPS = {1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:q4,5:[...q4,[0,0]],
+ 6:[[-1,-1],[-1,0],[-1,1],[1,-1],[1,0],[1,1]]};
+const topOf = M => FACES.find(f => mv(M,f.n)[2] > .5).v;
+const E = [1,1,P.th/P.zh], LIGHT = [.55,-.25,.8];
+const dot = (a,b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
 
-function shuffle(arr) {
-  let a = [...arr];
-  for (let i = a.length-1; i>0; i--) {
-    const j = Math.floor(Math.random()*(i+1));
-    [a[i],a[j]] = [a[j],a[i]];
-  }
-  return a;
-}
+function poly(ctx,pts){ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();}
 
-function formatM(n) {
-  if (n >= 1_000_000) return (n/1_000_000).toFixed(2) + "M";
-  if (n >= 1_000) return (n/1_000).toFixed(1) + "K";
-  return n.toFixed(0);
-}
-
-function animateNumber(el, target, duration=1200, onDone=null) {
-  const start = performance.now();
-  const startVal = parseFloat(el.dataset.val || 0);
-  function step(now) {
-    const t = Math.min((now-start)/duration, 1);
-    const ease = 1 - Math.pow(1-t, 3);
-    const cur = startVal + (target - startVal)*ease;
-    el.textContent = formatM(cur);
-    el.dataset.val = cur;
-    if (t < 1) requestAnimationFrame(step);
-    else {
-      el.textContent = formatM(target);
-      el.dataset.val = target;
-      if (onDone) onDone();
+/* Desenha o dado com orientação M em (cx,cy). roll = {d:[dx,dy,0], t:0..1} rola 90° sobre a aresta */
+function drawDie(ctx,M,cx,cy,z0,sz,roll,alpha){
+  const d = roll.d, R = rot([-d[1],d[0],0], roll.t*Math.PI/2);
+  const q = [-d[0]*sz/2, -d[1]*sz/2, sz/2], p = [cx + d[0]*sz/2, cy + d[1]*sz/2, z0];
+  const ex = (1-sz)*roll.t; // completa o deslocamento de uma casa inteira
+  const place = w => { const r = mv(R,[q[0]+w[0]*sz, q[1]+w[1]*sz, q[2]+w[2]*sz]);
+    return proj(p[0]+r[0]+d[0]*ex, p[1]+r[1]+d[1]*ex, p[2]+r[2]); };
+  const c = mv(R,q), cw = [p[0]+c[0]+d[0]*ex, p[1]+c[1]+d[1]*ex, p[2]+c[2]];
+  ctx.save(); ctx.globalAlpha = alpha;
+  // sombra projetada no tabuleiro
+  const g = proj(cw[0]+.05, cw[1]+.03, 0), lift = Math.max(0, cw[2]-sz/2);
+  ctx.save(); ctx.translate(g[0],g[1]); ctx.scale(1,P.th/P.tw);
+  const rg = ctx.createRadialGradient(0,0,0,0,0,sz*P.tw*.62), a = .36/(1+lift*3);
+  rg.addColorStop(0,`rgba(12,40,100,${a})`); rg.addColorStop(.6,`rgba(12,40,100,${a*.6})`); rg.addColorStop(1,'rgba(12,40,100,0)');
+  ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(0,0,sz*P.tw*.62,0,7); ctx.fill(); ctx.restore();
+  // faces visíveis
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  for (const f of FACES) {
+    const nw = mv(R,mv(M,f.n)); if (dot(nw,E) <= 1e-6) continue;
+    const lum = .6 + .4*Math.max(0,dot(nw,LIGHT));
+    const at = (a,b) => place(mv(M,[f.n[0]*.5+f.u[0]*a+f.w[0]*b, f.n[1]*.5+f.u[1]*a+f.w[1]*b, f.n[2]*.5+f.u[2]*a+f.w[2]*b]));
+    poly(ctx,[at(-.5,-.5),at(.5,-.5),at(.5,.5),at(-.5,.5)]);
+    ctx.fillStyle = `rgb(${232*lum|0},${243*lum|0},${255*lum|0})`; ctx.fill();
+    ctx.strokeStyle = '#2b5fae'; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.fillStyle = `rgb(${24+20*(1-lum)|0},${92+30*lum|0},${215*lum+30|0})`;
+    for (const [pa,pb] of PIPS[f.v]) {
+      const pts = []; for (let i=0;i<14;i++){const th=i/14*6.2832; pts.push(at(pa*.25+.095*Math.cos(th), pb*.25+.095*Math.sin(th)));}
+      poly(ctx,pts); ctx.fill();
     }
   }
-  requestAnimationFrame(step);
+  ctx.restore();
 }
 
-function lerpColor(c1, c2, t) {
-  const r1=parseInt(c1.slice(1,3),16), g1=parseInt(c1.slice(3,5),16), b1=parseInt(c1.slice(5,7),16);
-  const r2=parseInt(c2.slice(1,3),16), g2=parseInt(c2.slice(3,5),16), b2=parseInt(c2.slice(5,7),16);
-  const r=Math.round(r1+(r2-r1)*t), g=Math.round(g1+(g2-g1)*t), b=Math.round(b1+(b2-b1)*t);
-  return `rgb(${r},${g},${b})`;
-}
-
-// ── Tela 2: tamanho ──
-function selectSize(size, el) {
-  state.groupSize = size;
-  document.querySelectorAll('.size-card').forEach(c => c.classList.remove('selected'));
-  el.classList.add('selected');
-  const btn = document.getElementById('btn-size-next');
-  btn.style.opacity = '1';
-  btn.style.pointerEvents = 'auto';
-}
-
-// ── Tela 3: membros ──
-function startMemberSelection() {
-  state.usedArtists = new Set();
-  state.selectedMembers = [];
-  state.star = null;
-  state.rerollsLeft = state.groupSize === 3 ? 1 : 2;
-  drawNextSlot();
-  go('screen-members');
-}
-
-function doReroll() {
-  if (state.rerollsLeft <= 0) return;
-  state.rerollsLeft--;
-  drawNextSlot();
-}
-
-function drawNextSlot() {
-  const available = ARTISTS.filter(a => !state.usedArtists.has(a.name));
-  // Artistas 95+ têm metade da chance: duplica os abaixo de 95 no pool de sorteio
-  const weighted = [];
-  available.forEach(a => {
-    weighted.push(a);
-    if (a.overall < 95) weighted.push(a); // aparece duas vezes = dobro da chance
-  });
-  const picked = [];
-  const seen = new Set();
-  for (const a of shuffle(weighted)) {
-    if (!seen.has(a.name)) { seen.add(a.name); picked.push(a); }
-    if (picked.length === 4) break;
+/* ===== Tabuleiro ===== */
+const THEMES = {
+  light:{drop:'rgba(20,60,130,.38)',base:'#4f7fc4',l1:'#7aa6e0',l2:'#4a78bd',r1:'#5a88cc',r2:'#34609f',rim:'rgba(255,255,255,.55)',grid:'#a4c3ee',hi:'rgba(255,255,255,.75)',
+    cell:[['#eef5ff','#dbe9fd'],['#cfe3ff','#bfd8fb']],hl:'rgba(255,255,255,.55)',fline:'#2f6fe0',fbg:'#fff',fink:'#0a2a6e'},
+  dark:{drop:'rgba(0,0,0,.65)',base:'#16315e',l1:'#2c5594',l2:'#1c3a70',r1:'#22467f',r2:'#142b55',rim:'rgba(150,200,255,.35)',grid:'#33558f',hi:'rgba(170,210,255,.2)',
+    cell:[['#2a4a85','#223f74'],['#355c9f','#2c5090']],hl:'rgba(120,175,255,.26)',fline:'#6aa8ff',fbg:'#13234a',fink:'#e8f1ff'}};
+let C = THEMES.light;
+const isEdge = (r,c) => r===0 || c===0 || r===N-1 || c===N-1;
+function drawBoard(ctx,hl,bl){
+  const T = 30, pt = (x,y) => proj(x,y,0), tp = pt(0,0), rt = pt(N,0), bt = pt(N,N), lf = pt(0,N);
+  const dn = (p,h=T) => [p[0],p[1]+h];
+  ctx.save(); ctx.shadowColor = C.drop; ctx.shadowBlur = 44; ctx.shadowOffsetY = 28;
+  ctx.fillStyle = C.base; poly(ctx,[tp,rt,dn(rt),dn(bt),dn(lf)]); ctx.fill(); ctx.restore();
+  let g = ctx.createLinearGradient(0,lf[1],0,lf[1]+T); g.addColorStop(0,C.l1); g.addColorStop(1,C.l2);
+  ctx.fillStyle = g; poly(ctx,[lf,bt,dn(bt),dn(lf)]); ctx.fill();
+  g = ctx.createLinearGradient(0,rt[1],0,rt[1]+T); g.addColorStop(0,C.r1); g.addColorStop(1,C.r2);
+  ctx.fillStyle = g; poly(ctx,[bt,rt,dn(rt),dn(bt)]); ctx.fill();
+  ctx.strokeStyle = C.rim; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(lf[0],lf[1]); ctx.lineTo(bt[0],bt[1]); ctx.lineTo(rt[0],rt[1]); ctx.stroke();
+  ctx.lineWidth = 1.2; ctx.lineJoin = 'round';
+  for (let r=0;r<N;r++) for (let c=0;c<N;c++) {
+    const alt = (r+c)%2, e = isEdge(r,c), a = pt(c,r+1), b = pt(c,r), d2 = pt(c+1,r);
+    ctx.fillStyle = C.cell[e?1:0][alt]; ctx.strokeStyle = C.grid;
+    poly(ctx,[b,d2,pt(c+1,r+1),a]); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = C.hi; ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.lineTo(d2[0],d2[1]); ctx.stroke(); // relevo
   }
-  state.currentSlot = picked;
-  state.currentSlot.forEach(a => state.usedArtists.add(a.name));
-  renderArtistGrid();
+  if (bl) {
+    poly(ctx,[pt(bl.c,bl.r),pt(bl.c+1,bl.r),pt(bl.c+1,bl.r+1),pt(bl.c,bl.r+1)]);
+    ctx.fillStyle = 'rgba(255,90,90,.30)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(225,70,70,.6)'; ctx.lineWidth = 2; ctx.stroke();
+  }
+  if (hl) {
+    const pulse = .5 + .5*Math.sin(performance.now()/260), r = hl.r, c = hl.c;
+    poly(ctx,[pt(c,r),pt(c+1,r),pt(c+1,r+1),pt(c,r+1)]);
+    ctx.fillStyle = hl.ok ? `rgba(25,200,150,${.3+.25*pulse})` : C.hl; ctx.fill();
+    ctx.strokeStyle = hl.ok ? '#0f9f74' : C.fline; ctx.lineWidth = hl.ok ? 3.5 : 2.5; ctx.stroke();
+  }
 }
 
-function renderArtistGrid() {
-  const grid = document.getElementById('artist-grid');
-  grid.innerHTML = '';
-  const slotNum = state.selectedMembers.length + 1;
-  document.getElementById('members-subtitle').textContent =
-    `Escolha o integrante ${slotNum} de ${state.groupSize}.`;
-  updateCounter();
+/* ===== Estado do jogo (resultado como fração exata) ===== */
+let G = null, scene = 'menu', floaters = [], flashTimer = 0;
+const DIRS = {w:[0,-1,'+'], a:[-1,0,'*'], s:[0,1,'-'], d:[1,0,'/']}; // [dcoluna, dlinha, operação]
+const SYM = {'+':'+','-':'−','*':'×','/':'÷'};
+const gcd = (a,b) => { a = a<0n?-a:a; while (b) [a,b] = [b,a%b]; return a; };
+const valid = () => G.n >= 99n*G.d && G.n < 100n*G.d; // 99,0 ≤ x < 100 (valor real)
+const unlocked = () => valid() && isEdge(G.r,G.c);
 
-  state.currentSlot.forEach((artist, i) => {
-    const color = GENRE_COLORS[artist.genre] || '#ddd';
-    const div = document.createElement('div');
-    div.className = 'artist-card';
-    div.style.setProperty('--accent-color', color);
-    div.innerHTML = `
-      <div class="a-overall" style="${state.difficulty==='hard'?'visibility:hidden':''} ">${artist.overall}</div>
-      <div class="a-name">${artist.name}</div>
-      <div class="a-group">
-        <span class="a-genre-dot" style="background:${color}"></span>
-        ${artist.group === 'Solo' ? 'Solo' : artist.group}
-      </div>
-      <div style="margin-top:6px">
-        <span class="tag" style="background:${color}40;color:var(--text2)">${GENRE_NAMES[artist.genre]}</span>
-      </div>
-    `;
-    div.onclick = () => pickMember(artist, div);
-    grid.appendChild(div);
-  });
+function fmt(n,d){ // no máximo 1 casa decimal, vírgula; inteiro sem decimais
+  if (d === 1n) return n.toString();
+  const neg = n < 0n, a = neg ? -n : n, t = (a*10n) / d; // trunca (não arredonda): "99,0" só aparece se o valor real já é ≥ 99
+  return (neg && t > 0n ? '-' : '') + (t/10n) + ',' + (t%10n);
+}
+function exact3(n,d){ const a = n<0n?-n:n, t = a*1000n/d; return (n<0n?'-':'') + (t/1000n) + ',' + String(t%1000n).padStart(3,'0'); }
 
-  // Botão de reroll
-  const rerollWrap = document.createElement('div');
-  rerollWrap.style.cssText = 'grid-column:1/-1;display:flex;justify-content:center;margin-top:4px;';
-  const rerollBtn = document.createElement('button');
-  const disabled = state.rerollsLeft <= 0;
-  rerollBtn.className = 'btn btn-outline';
-  rerollBtn.style.cssText = `font-size:0.82rem;padding:8px 20px;gap:6px;${disabled ? 'opacity:0.35;pointer-events:none' : ''}`;
-  rerollBtn.innerHTML = `🎲 Sortear novamente <span style="font-size:0.72rem;opacity:0.7">(${state.rerollsLeft} restante${state.rerollsLeft !== 1 ? 's' : ''})</span>`;
-  rerollBtn.onclick = doReroll;
-  rerollWrap.appendChild(rerollBtn);
-  grid.appendChild(rerollWrap);
+function newGame(){
+  G = {n:START, d:1n, r:0, c:0, M:I3, moves:0, anim:null, queue:[], st:'play', hist:[]};
+  floaters = []; scene = 'game';
+  $('menu').classList.add('hide'); $('win').classList.add('hide'); ui();
+}
+function ui(){
+  $('res').textContent = fmt(G.n,G.d);
+  $('top').textContent = topOf(G.M); $('mv').textContent = G.moves;
+  $('pos').textContent = `L${G.r+1} · C${G.c+1}`;
+  const ok = unlocked(), v = valid();
+  $('exit').textContent = ok ? 'Liberada' : 'Bloqueada'; $('exit').className = ok ? 'on' : '';
+  let m = ok ? 'Saída liberada! Mova-se para fora do tabuleiro.' : v ? 'Resultado correto! Agora alcance uma casa da borda.' : 'Chegue a um resultado entre 99,0 e 99,9.';
+  const dv = parseFloat(fmt(G.n,G.d).replace(',','.'));
+  if ((dv >= 99 && dv < 100) !== v) m += ` A tela arredonda: o valor real é ${exact3(G.n,G.d)}.`;
+  $('msg').textContent = m;
+}
+function flash(t){ $('msg').textContent = t; clearTimeout(flashTimer); flashTimer = setTimeout(() => G && ui(), 2200); }
+
+// comando proibido agora: se os dois últimos foram X, Y (diferentes), X está bloqueado
+function forbidden(){
+  const [a,b] = G.hist;
+  return G.hist.length === 2 && a !== b ? a : null;
+}
+// casa (dentro do tabuleiro) para onde o movimento proibido levaria o dado
+function blockedCell(){
+  const k = forbidden(); if (!k) return null;
+  const r = G.r + DIRS[k][1], c = G.c + DIRS[k][0];
+  return (r<0 || c<0 || r>=N || c>=N) ? null : {r,c};
+}
+function tryMove(k){
+  if (!G || G.st !== 'play') return;
+  if (G.anim) { if (G.queue.length < 2) G.queue.push(k); return; }
+  doMove(k);
+}
+function doMove(k){
+  const [dc,dr,op] = DIRS[k], nr = G.r+dr, nc = G.c+dc, now = performance.now();
+  const out = nr<0 || nc<0 || nr>=N || nc>=N;
+  const anim = {d:[dc,dr,0], t0:now, from:{r:G.r,c:G.c}, M0:G.M};
+  if (out) { // saída: só com resultado válido, sem operação
+    if (!valid()) { flash('Saída bloqueada: o resultado precisa estar entre 99,0 e 99,9.'); return; }
+    G.st = 'exit'; G.queue = []; G.moves++; anim.exit = true; G.anim = anim; ui(); return;
+  }
+  // regra anti-spam: X, Y, X não pode ser seguido de Y (alternar dois comandos); a saída é isenta
+  if (forbidden() === k) { const [h2,h1] = [G.hist[0].toUpperCase(), G.hist[1].toUpperCase()]; flash(`Movimento bloqueado (casa em vermelho): ${h2}, ${h1}, ${h2} seria um vai e vem. Use outro comando.`); return; }
+  const t = topOf(G.M), before = fmt(G.n,G.d), K = BigInt(t);
+  let {n,d} = G;
+  if (op==='+') n += K*d; else if (op==='-') n -= K*d; else if (op==='*') n *= K; else d *= K;
+  const g = gcd(n,d) || 1n; G.n = n/g; G.d = d/g;
+  G.M = rnd(mul(rot([-dr,dc,0],Math.PI/2),G.M)); // orientação lógica após rolar
+  G.moves++; G.anim = anim; G.r = nr; G.c = nc; G.hist.push(k); if (G.hist.length > 2) G.hist.shift();
+  const [fx,fy] = proj(nc+.5,nr+.5,SZ+.2);
+  floaters.push({txt:`${before} ${SYM[op]} ${t} = ${fmt(G.n,G.d)}`, x:fx, y:fy, t0:now});
+  ui();
+}
+function win(){
+  G.st = 'won'; G.anim = null;
+  $('fin').textContent = fmt(G.n,G.d);
+  $('finSub').textContent = `Resultado final em ${G.moves} movimentos.`;
+  $('win').classList.remove('hide');
 }
 
-function pickMember(artist, el) {
-  if (state.selectedMembers.length >= state.groupSize) return;
-
-  // Animação de seleção
-  el.classList.add('selected');
-  document.querySelectorAll('.artist-card').forEach(c => {
-    if (c !== el) { c.style.opacity = '0.35'; c.style.pointerEvents = 'none'; }
-  });
-
-  state.selectedMembers.push(artist);
-  updateCounter();
-
-  setTimeout(() => {
-    if (state.selectedMembers.length < state.groupSize) {
-      // Sorteia próximas 4 opções
-      drawNextSlot();
-    } else {
-      // Grupo completo — mostra seção da estrela
-      renderStarSection();
-    }
-  }, 350);
+/* ===== Renderização ===== */
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d'), mcv = $('mcv'), mctx = mcv.getContext('2d');
+let view = {s:1,tx:0,ty:0,dpr:1};
+function resize(){
+  const st = $('stage'), dpr = window.devicePixelRatio || 1, w = st.clientWidth, h = st.clientHeight;
+  cv.width = w*dpr; cv.height = h*dpr;
+  const s = Math.min(w/LW, h/LH); view = {s, tx:(w-LW*s)/2, ty:(h-LH*s)/2, dpr};
+  mcv.width = 260*dpr; mcv.height = 190*dpr;
 }
-
-function updateCounter() {
-  document.getElementById('selection-counter').textContent =
-    `${state.selectedMembers.length} / ${state.groupSize} selecionados`;
-  checkMembersNext();
+function drawFloaters(now){
+  floaters = floaters.filter(f => now - f.t0 < FLOAT_MS);
+  ctx.font = '800 24px "Segoe UI",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const f of floaters) {
+    const p = (now-f.t0)/FLOAT_MS, y = f.y - 64*(1-(1-p)**2), w = ctx.measureText(f.txt).width + 28;
+    ctx.save(); ctx.globalAlpha = p < .55 ? 1 : 1 - (p-.55)/.45;
+    ctx.shadowColor = 'rgba(20,60,140,.3)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 5;
+    ctx.fillStyle = C.fbg; ctx.strokeStyle = C.fline; ctx.lineWidth = 2.5; ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(f.x-w/2, y-20, w, 40, 14) : ctx.rect(f.x-w/2, y-20, w, 40);
+    ctx.fill(); ctx.shadowColor = 'transparent'; ctx.stroke();
+    ctx.fillStyle = C.fink; ctx.fillText(f.txt, f.x, y+1); ctx.restore();
+  }
 }
-
-function renderStarSection() {
-  const sec = document.getElementById('star-section');
-  const grid = document.getElementById('star-grid');
-  if (state.selectedMembers.length < state.groupSize) {
-    sec.style.display = 'none';
+function frame(){
+  requestAnimationFrame(frame);
+  const now = performance.now();
+  if (scene === 'menu') { // dado girando no menu
+    const dpr = view.dpr, a = now/1800, Mz = [[Math.cos(a),-Math.sin(a),0],[Math.sin(a),Math.cos(a),0],[0,0,1]];
+    mctx.setTransform(dpr,0,0,dpr,0,0); mctx.clearRect(0,0,260,190);
+    const keep = {...P}; Object.assign(P,{ox:130,oy:150,tw:150,th:75,zh:75});
+    drawDie(mctx,Mz,0,0,.04*Math.sin(now/500),.95,{d:[0,0,0],t:0},1); Object.assign(P,keep);
     return;
   }
-  sec.style.display = 'block';
-  grid.innerHTML = '';
-  state.selectedMembers.forEach(artist => {
-    const chip = document.createElement('div');
-    chip.className = 'star-chip' + (state.star === artist ? ' selected' : '');
-    chip.textContent = artist.name;
-    chip.onclick = () => {
-      state.star = artist;
-      document.querySelectorAll('.star-chip').forEach(c => c.classList.remove('selected'));
-      chip.classList.add('selected');
-      checkMembersNext();
-    };
-    grid.appendChild(chip);
-  });
-}
-
-function checkMembersNext() {
-  const btn = document.getElementById('btn-members-next');
-  const ok = state.selectedMembers.length === state.groupSize && state.star !== null;
-  btn.style.opacity = ok ? '1' : '0.4';
-  btn.style.pointerEvents = ok ? 'auto' : 'none';
-}
-
-// ── Tela 4 ──
-function finalizeGroup() {
-  state.albums = [];
-  state.totalSold = 0;
-  state.albumsLaunched = 0;
-  state.launching = false;
-
-  renderGroupDisplay();
-  renderBonuses();
-  renderAlbumsHistory();
-  document.getElementById('game-album-counter').textContent = `1 / ${state.maxAlbums}`;
-  document.getElementById('albums-remaining').textContent = state.maxAlbums;
-  document.getElementById('album-launch-section').style.display = 'block';
-  document.getElementById('year-end-section').style.display = 'none';
-  document.getElementById('current-month-bars').style.display = 'none';
-  document.getElementById('album-name-input').value = '';
-
-  // nome do grupo
-  const names = state.selectedMembers.map(a => a.name.split(' ')[0]);
-  // nome omitido da UI
-
-  // overall do grupo (estrela com 1.1x, limitado a 99)
-  const boosted = state.selectedMembers.map(a =>
-    a === state.star ? Math.min(99, a.overall * 1.1) : a.overall
-  );
-  const groupOverall = Math.round(boosted.reduce((s,v) => s+v, 0) / boosted.length);
-  const ovEl = document.getElementById('game-group-overall');
-  if (ovEl) ovEl.textContent = groupOverall;
-
-  go('screen-game');
-}
-
-function renderGroupDisplay() {
-  const div = document.getElementById('group-display');
-  div.innerHTML = '';
-
-  const members = [state.star, ...state.selectedMembers.filter(a => a !== state.star)];
-  members.forEach(artist => {
-    const isStar = artist === state.star;
-    const color = GENRE_COLORS[artist.genre] || '#eee';
-    const row = document.createElement('div');
-    row.className = 'member-row' + (isStar ? ' star-row' : '');
-    row.innerHTML = `
-      <div class="member-avatar" style="background:${color}40">
-        ${isStar ? '⭐' : '🎤'}
-      </div>
-      <div class="member-info">
-        <div class="m-name">${artist.name}${isStar ? '<span class="star-badge">Estrela</span>' : ''}</div>
-        <div class="m-sub">${artist.group === 'Solo' ? 'Solo' : artist.group} · ${GENRE_NAMES[artist.genre]}</div>
-      </div>
-      <div class="member-overall">${artist.overall}</div>
-    `;
-    div.appendChild(row);
-  });
-}
-
-function computeBonuses() {
-  const members = state.selectedMembers;
-  const bonuses = [];
-
-  // bônus de mesmo grupo
-  const groups = {};
-  members.forEach(a => {
-    if (a.group !== 'Solo') {
-      groups[a.group] = (groups[a.group] || []);
-      groups[a.group].push(a.name);
+  const a = G.anim;
+  if (a && !a.exit && now - a.t0 >= ROLL_MS) { G.anim = null; const k = G.queue.shift(); if (k) doMove(k); }
+  else if (a && a.exit && now - a.t0 >= ROLL_MS + EXIT_MS && G.st === 'exit') win();
+  ctx.setTransform(view.dpr,0,0,view.dpr,0,0); ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.setTransform(view.dpr*view.s,0,0,view.dpr*view.s,view.dpr*view.tx,view.dpr*view.ty);
+  drawBoard(ctx, G.st === 'play' ? {r:G.r,c:G.c,ok:unlocked()} : null, G.st === 'play' ? blockedCell() : null);
+  if (G.st !== 'won') {
+    let M = G.M, cx = G.c+.5, cy = G.r+.5, z0 = 0, al = 1, roll = {d:[0,0,0],t:0};
+    const an = G.anim;
+    if (an) {
+      const t = Math.min(1,(now-an.t0)/ROLL_MS);
+      M = an.M0; cx = an.from.c+.5; cy = an.from.r+.5; roll = {d:an.d, t:t*t*(3-2*t)};
+      if (an.exit && now-an.t0 > ROLL_MS) { const f = Math.min(1,(now-an.t0-ROLL_MS)/EXIT_MS); roll.t = 1; z0 = -f*.9; al = 1-f; }
     }
-  });
-  Object.entries(groups).forEach(([g, names]) => {
-    if (names.length >= 2) {
-      bonuses.push({ label: `Bônus de grupo: ${g} (${names.join(', ')})`, value: 0.016 });
-    }
-  });
-
-  // bônus de mesmo gênero
-  const genres = {};
-  members.forEach(a => {
-    genres[a.genre] = (genres[a.genre] || []);
-    genres[a.genre].push(a.name);
-  });
-  Object.entries(genres).forEach(([g, names]) => {
-    if (names.length >= 2) {
-      bonuses.push({ label: `Bônus de gênero: ${GENRE_NAMES[g]}`, value: 0.016 });
-    }
-  });
-
-  return bonuses;
-}
-
-function renderBonuses() {
-  const div = document.getElementById('bonus-display');
-  div.innerHTML = '';
-  computeBonuses().forEach(b => {
-    const el = document.createElement('div');
-    el.className = 'bonus-badge';
-    el.innerHTML = `✨ ${b.label} <strong>+${(b.value*100).toFixed(1)}%</strong>`;
-    div.appendChild(el);
-  });
-}
-
-function computeAlbumSales() {
-  // base = média dos overalls * fator de escala
-  // a estrela entra com overall × 1.1 na média
-  const members = state.selectedMembers;
-  const boostedOveralls = members.map(a =>
-    a === state.star ? Math.min(99, a.overall * 1.1) : a.overall
-  );
-  const avgOverall = boostedOveralls.reduce((s,v) => s+v, 0) / members.length;
-  const starBoost = (Math.min(99, state.star.overall * 1.1)) / 100 * 0.15;
-
-  // bônus
-  const bonuses = computeBonuses();
-  const totalBonus = bonuses.reduce((s,b) => s+b.value, 0);
-
-  // base de vendas: escala do overall
-  // overall 99 → até ~25M por álbum, overall 10 → ~0.1M
-  const base = Math.pow(avgOverall / 99, 2.2) * 18_000_000;
-  const withBonus = base * (1 + totalBonus + starBoost);
-
-  // variação aleatória ±20%
-  const rand = 0.8 + Math.random() * 0.4;
-  const total = Math.round(withBonus * rand);
-
-  // dividir em 2 meses
-  const m1frac = 0.55 + Math.random()*0.1; // mês 1: ~55-65%
-  const m1 = Math.round(total * m1frac);
-  const m2 = total - m1;
-
-  return { total, month1: m1, month2: m2 };
-}
-
-function launchAlbum() {
-  if (state.launching) return;
-  const nameInput = document.getElementById('album-name-input');
-  const name = nameInput.value.trim();
-  if (!name) { nameInput.focus(); return; }
-  if (state.albumsLaunched >= state.maxAlbums) return;
-
-  state.launching = true;
-  document.getElementById('album-launch-section').style.pointerEvents = 'none';
-  document.getElementById('album-launch-section').style.opacity = '0.7';
-
-  const sales = computeAlbumSales();
-  const albumIdx = state.albumsLaunched;
-  const month1Label = `Mês ${albumIdx*2+1}`;
-  const month2Label = `Mês ${albumIdx*2+2}`;
-
-  // mostrar barras
-  const barsDiv = document.getElementById('current-month-bars');
-  barsDiv.style.display = 'block';
-  barsDiv.innerHTML = `
-    <div class="month-row" id="mrow-${albumIdx}-1">
-      <div class="month-label">${month1Label}</div>
-      <div class="month-bar-bg"><div class="month-bar-fill" id="mbar-${albumIdx}-1" style="background:${GENRE_COLORS[state.star.genre]||'#b8e8c8'}"></div></div>
-      <div class="month-copies" id="mcop-${albumIdx}-1">—</div>
-    </div>
-    <div class="month-row" id="mrow-${albumIdx}-2">
-      <div class="month-label">${month2Label}</div>
-      <div class="month-bar-bg"><div class="month-bar-fill" id="mbar-${albumIdx}-2" style="background:${GENRE_COLORS[state.star.genre]||'#b8d4e8'}88"></div></div>
-      <div class="month-copies" id="mcop-${albumIdx}-2">—</div>
-    </div>
-  `;
-
-  // duração proporcional: 1s por milhão, mín 1s, máx 12s
-  const dur1 = Math.min(6000, Math.max(500, Math.round(sales.month1 / 1_000_000) * 500));
-  const dur2 = Math.min(6000, Math.max(500, Math.round(sales.month2 / 1_000_000) * 500));
-
-  // animar mês 1
-  setTimeout(() => {
-    const bar1 = document.getElementById(`mbar-${albumIdx}-1`);
-    const cop1 = document.getElementById(`mcop-${albumIdx}-1`);
-    const pct1 = Math.min(100, (sales.month1 / 30_000_000)*100);
-    bar1.style.transition = `width ${dur1}ms cubic-bezier(0.4,0,0.2,1)`;
-    bar1.style.width = pct1 + '%';
-    animateNumber(cop1, sales.month1, dur1);
-
-    // animar mês 2
-    setTimeout(() => {
-      const bar2 = document.getElementById(`mbar-${albumIdx}-2`);
-      const cop2 = document.getElementById(`mcop-${albumIdx}-2`);
-      const pct2 = Math.min(100, (sales.month2 / 30_000_000)*100);
-      bar2.style.transition = `width ${dur2}ms cubic-bezier(0.4,0,0.2,1)`;
-      bar2.style.width = pct2 + '%';
-      animateNumber(cop2, sales.month2, dur2);
-
-      // salvar álbum
-      setTimeout(() => {
-        state.albums.push({ name, ...sales });
-        state.totalSold += sales.total;
-        state.albumsLaunched++;
-        nameInput.value = '';
-        barsDiv.style.display = 'none';
-
-        renderAlbumsHistory();
-        document.getElementById('album-launch-section').style.pointerEvents = 'auto';
-        document.getElementById('album-launch-section').style.opacity = '1';
-        state.launching = false;
-
-        if (state.albumsLaunched >= state.maxAlbums) {
-          document.getElementById('album-launch-section').style.display = 'none';
-          document.getElementById('year-end-section').style.display = 'block';
-          document.getElementById('game-album-counter').textContent = `${state.maxAlbums} / ${state.maxAlbums}`;
-        } else {
-          document.getElementById('game-album-counter').textContent =
-            `${state.albumsLaunched+1} / ${state.maxAlbums}`;
-          document.getElementById('albums-remaining').textContent =
-            state.maxAlbums - state.albumsLaunched;
-        }
-      }, dur2 + 400);
-    }, dur1 + 200);
-  }, 300);
-}
-
-function renderAlbumsHistory() {
-  const div = document.getElementById('albums-history');
-  div.innerHTML = '';
-  state.albums.forEach(al => {
-    const color = GENRE_COLORS[state.star.genre] || '#ddd';
-    const el = document.createElement('div');
-    el.className = 'album-card';
-    el.innerHTML = `
-      <div>
-        <div class="al-name">🎵 ${al.name}</div>
-        <div style="font-size:0.75rem;color:var(--text2);margin-top:3px">${formatM(al.month1)} + ${formatM(al.month2)}</div>
-      </div>
-      <div class="al-total">${formatM(al.total)}</div>
-    `;
-    div.appendChild(el);
-  });
-}
-
-// ── Resultado ──
-function showResult() {
-  const success = state.totalSold >= 100_000_000;
-
-  const card = document.getElementById('result-card');
-  card.className = 'card'; // começa neutro
-  card.style.background = '';
-
-  const numEl = document.getElementById('result-number');
-  numEl.className = 'result-number';
-  numEl.dataset.val = 0;
-
-  const goal = 100_000_000;
-  const ratio = Math.min(1, state.totalSold / goal);
-  const animDur = 2400;
-
-  // degradê da cor durante a animação
-  const colorStart = performance.now();
-  function animColor() {
-    const elapsed = performance.now() - colorStart;
-    const t = Math.min(1, elapsed / animDur);
-    const ease = 1 - Math.pow(1-t, 3);
-    const cur = ease * ratio;
-    // vermelho #c0504a → amarelo #c9a84c → verde #3a7a50
-    let col;
-    if (cur < 0.5) col = lerpColor('#c0504a', '#c9a84c', cur * 2);
-    else           col = lerpColor('#c9a84c', '#3a7a50', (cur - 0.5) * 2);
-    numEl.style.color = col;
-    if (t < 1) requestAnimationFrame(animColor);
+    drawDie(ctx,M,cx,cy,z0,SZ,roll,al);
   }
-  requestAnimationFrame(animColor);
-
-  setTimeout(() => animateNumber(numEl, state.totalSold, animDur, () => {
-    // só aplica cor de fundo e classe final quando terminar
-    numEl.style.color = '';
-    numEl.className = 'result-number ' + (success ? 'success-color' : 'fail-color');
-    card.className = 'card ' + (success ? 'success-bg' : 'fail-bg');
-  }), 200);
-
-  const verdict = document.getElementById('result-verdict');
-  if (success) {
-    const pct = ((state.totalSold / 100_000_000)*100).toFixed(1);
-    verdict.innerHTML = `<span style="font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:700;color:#3a7a50">🏆 Meta atingida! ${pct}% da meta</span><br><span style="color:var(--text2);font-size:0.9rem">Parabéns! Seu grupo conquistou o mundo.</span>`;
-  } else {
-    const pct = ((state.totalSold / 100_000_000)*100).toFixed(1);
-    verdict.innerHTML = `<span style="font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:700;color:#c0504a">😔 Meta não atingida — ${pct}% alcançado</span><br><span style="color:var(--text2);font-size:0.9rem">Tente novamente com um grupo mais forte!</span>`;
-  }
-
-  // álbuns
-  const alList = document.getElementById('result-albums-list');
-  alList.innerHTML = '';
-  state.albums.forEach((al,i) => {
-    const row = document.createElement('div');
-    row.className = 'result-album-row';
-    row.innerHTML = `
-      <div>
-        <span style="font-size:0.75rem;color:var(--text2);margin-right:8px">${i+1}</span>
-        <strong>${al.name}</strong>
-      </div>
-      <div style="font-family:'Syne',sans-serif;font-weight:700">${formatM(al.total)}</div>
-    `;
-    alList.appendChild(row);
-  });
-
-  // membros
-  const memDiv = document.getElementById('result-members');
-  memDiv.innerHTML = '';
-  state.selectedMembers.forEach(a => {
-    const isStar = a === state.star;
-    const chip = document.createElement('div');
-    chip.className = 'result-member-chip';
-    chip.innerHTML = `${isStar ? '⭐' : '🎤'} ${a.name} <span style="font-family:'Syne',sans-serif;font-weight:700;font-size:0.78rem">${a.overall}</span>`;
-    memDiv.appendChild(chip);
-  });
-
-  // bônus
-  const bonDiv = document.getElementById('result-bonuses');
-  bonDiv.innerHTML = '';
-  computeBonuses().forEach(b => {
-    const el = document.createElement('div');
-    el.className = 'bonus-badge';
-    el.innerHTML = `✨ ${b.label} <strong>+${(b.value*100).toFixed(1)}%</strong>`;
-    bonDiv.appendChild(el);
-  });
-
-  go('screen-result');
+  drawFloaters(now);
 }
 
-function restart() {
-  state = {
-    difficulty: 'easy',
-    groupSize: 0,
-    rerollsLeft: 0,
-    usedArtists: new Set(),
-    currentSlot: [],
-    selectedMembers: [],
-    star: null,
-    albums: [],
-    totalSold: 0,
-    albumsLaunched: 0,
-    maxAlbums: 6,
-    launching: false,
-  };
-  document.querySelectorAll('.size-card').forEach(c => c.classList.remove('selected'));
-  const btn = document.getElementById('btn-size-next');
-  btn.style.opacity = '0.4';
-  btn.style.pointerEvents = 'none';
-  go('screen-welcome');
+/* ===== Entrada ===== */
+const KEYMAP = {KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',ArrowUp:'w',ArrowLeft:'a',ArrowDown:'s',ArrowRight:'d'};
+window.addEventListener('keydown', e => {
+  if (scene === 'menu') { if (e.code === 'Enter') { e.preventDefault(); newGame(); } return; }
+  const k = KEYMAP[e.code]; if (!k) return;
+  e.preventDefault(); // evita rolar a página
+  if (!e.repeat) tryMove(k);
+});
+document.querySelectorAll('.keys button').forEach(b => b.addEventListener('click', () => { tryMove(b.dataset.k); b.blur(); }));
+$('play').onclick = newGame; $('again').onclick = newGame;
+$('restart').onclick = e => { newGame(); e.target.blur(); };
+function setTheme(t){
+  C = THEMES[t]; document.documentElement.dataset.theme = t;
+  try { localStorage.setItem('jogo99-tema', t); } catch (e) {}
 }
+let saved = null; try { saved = localStorage.getItem('jogo99-tema'); } catch (e) {}
+setTheme(saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+$('theme').onclick = e => { setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); e.currentTarget.blur(); };
+window.addEventListener('resize', resize);
+resize(); requestAnimationFrame(frame);
 </script>
 </body>
 </html>
